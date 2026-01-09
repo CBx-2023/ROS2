@@ -1,0 +1,103 @@
+================================================================================
+                    OpenArm 机械臂抓取系统 - 启动说明
+================================================================================
+
+【方案一】原有颜色检测方案 (基于 HSV 颜色识别)
+--------------------------------------------------------------------------------
+
+终端1：启动 MoveIt2 + RViz
+cd ~/ros2_ws
+source install/setup.bash
+ros2 launch openarm_moveit_config_n demo.launch.py use_fake_system:=true
+
+终端2：启动 MuJoCo 物理仿真
+cd ~/ros2_ws/src/openarm_description/mujoco
+source ~/ros2_ws/install/setup.bash
+python3 mujoco_bridge.py
+
+终端3：启动抓取规划器
+cd ~/ros2_ws/src/openarm_description/mujoco
+source ~/ros2_ws/install/setup.bash
+ros2 run openarm_description banana_planner.py
+
+终端4：发送抓取指令
+ros2 topic pub --once /banana/target_point geometry_msgs/msg/PointStamped "{header: {frame_id: 'openarm_body_link0'}, point: {x: 0.0, y: 0.0, z: 0.0}}"
+
+
+================================================================================
+【方案二】YOLO 智能检测方案 (基于深度学习，支持80+类别)  [新增!]
+================================================================================
+
+>>> 首次使用需安装依赖 <<<
+pip install ultralytics opencv-python
+
+--------------------------------------------------------------------------------
+启动步骤:
+--------------------------------------------------------------------------------
+
+终端1：启动 MoveIt2 + RViz (同方案一)
+cd ~/ros2_ws
+source install/setup.bash
+ros2 launch openarm_moveit_config_n demo.launch.py use_fake_system:=true
+
+终端2：启动 MuJoCo 物理仿真 (同方案一)
+cd ~/ros2_ws/src/openarm_description/mujoco
+source ~/ros2_ws/install/setup.bash
+python3 mujoco_bridge.py
+
+终端3：启动 YOLO 检测器
+cd ~/ros2_ws/src/openarm_description/mujoco
+source ~/ros2_ws/install/setup.bash
+python3 yolo_detector.py
+
+终端4：启动 YOLO 抓取规划器
+cd ~/ros2_ws/src/openarm_description/mujoco
+source ~/ros2_ws/install/setup.bash
+python3 yolo_grasp_planner.py
+
+终端5：操作指令
+# 切换目标类别 (支持 COCO 80类: banana, apple, cup, bottle, ...)
+ros2 param set /yolo_detector target_class "apple"
+ros2 param set /yolo_detector target_class "cup"
+ros2 param set /yolo_detector target_class "banana"
+
+# 手动触发抓取
+ros2 topic pub --once /grasp/trigger std_msgs/msg/Bool '{data: true}'
+
+# 查看检测结果
+ros2 topic echo /yolo/all_detections
+
+# 查看目标点坐标
+ros2 topic echo /yolo/target_point
+
+--------------------------------------------------------------------------------
+一键启动 (推荐):
+--------------------------------------------------------------------------------
+cd ~/ros2_ws/src/openarm_description/mujoco
+source ~/ros2_ws/install/setup.bash
+
+# 默认检测香蕉
+python3 launch_yolo_system.py
+
+# 指定目标类别
+python3 launch_yolo_system.py --target apple
+
+# 开启自动抓取模式
+python3 launch_yolo_system.py --target cup --auto-grasp
+
+# 仅启动检测器 (不启动规划器)
+python3 launch_yolo_system.py --detector-only
+
+--------------------------------------------------------------------------------
+支持的物体类别 (COCO 80类):
+--------------------------------------------------------------------------------
+食物: banana, apple, orange, sandwich, pizza, donut, cake, carrot, broccoli
+容器: bottle, cup, bowl, wine glass
+餐具: fork, knife, spoon
+家具: chair, couch, bed, dining table
+电器: tv, laptop, cell phone, keyboard, mouse, remote
+其他: backpack, umbrella, clock, vase, scissors, teddy bear, toothbrush
+动物: cat, dog, bird, horse, sheep, cow, elephant, bear, zebra, giraffe
+...更多类别请查看 models/README.md
+
+================================================================================

@@ -1,0 +1,12 @@
+apriltag:
+  ros__parameters:
+    image_transport: raw
+    family: 36h11        # 你的图片是 36h11 家族的
+    size: 0.06           # 边长 6cm (对应 XML 里的 size=0.03)
+    max_hamming: 0
+    z_up: true           # z轴朝上
+
+    # 定义要检测的 Tag ID
+    tag_ids: [0]         # 你的图片是 ID 0
+    tag_frames: ["tag_0"]
+    tag_sizes: [0.06]
